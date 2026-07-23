@@ -1,0 +1,28 @@
+# ==========================================================
+# AI Trading OS - Phase 1 Dependencies
+# Kept minimal on purpose. Exchange/strategy/AI libraries
+# will be added in later phases as those modules are built.
+# ==========================================================
+
+# ---- Configuration & Environment ----
+python-dotenv==1.0.1
+pydantic==2.8.2
+pydantic-settings==2.4.0
+
+# ---- Date / Timezone handling (IST trading window) ----
+pytz==2024.1
+
+# ---- Logging ----
+loguru==0.7.2
+
+# ---- CLI / Dev Experience ----
+rich==13.7.1
+
+# ---- Testing ----
+pytest==8.3.2
+pytest-cov==5.0.0
+
+# ---- Code Quality ----
+black==24.8.0
+mypy==1.11.1
+ruff==0.5.7
