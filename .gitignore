@@ -38,6 +38,7 @@ reports/*.html
 data/*.db
 data/*.sqlite3
 data/*.csv
+data/*.jsonl
 
 # ---- Memory / Cache ----
 memory/*.pkl
