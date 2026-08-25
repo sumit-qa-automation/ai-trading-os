@@ -332,6 +332,7 @@ class Order:
     product_symbol: str | None = None
     side: str | None = None
     order_type: str | None = None
+    stop_order_type: str | None = None
     time_in_force: str | None = None
     size: Decimal | None = None
     unfilled_size: Decimal | None = None
@@ -363,6 +364,7 @@ class Order:
             ),
             side=data.get("side"),
             order_type=_first(data, "order_type", "type"),
+            stop_order_type=data.get("stop_order_type"),
             time_in_force=data.get("time_in_force"),
             size=_to_decimal(data.get("size")),
             unfilled_size=_to_decimal(data.get("unfilled_size")),

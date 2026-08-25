@@ -1,4 +1,4 @@
-"""
+﻿"""
 config.py
 ==========
 Centralized, type-safe configuration for AI Trading OS.
@@ -74,7 +74,7 @@ class ExchangeSettings(BaseSettings):
     delta_api_key: str = Field(default="", alias="DELTA_API_KEY")
     delta_api_secret: str = Field(default="", alias="DELTA_API_SECRET")
     delta_base_url: str = Field(
-        default="https://api.delta.exchange", alias="DELTA_BASE_URL"
+        default="https://cdn-ind.testnet.deltaex.org", alias="DELTA_BASE_URL"
     )
 
 
@@ -136,6 +136,7 @@ class RiskSettings(BaseSettings):
         default=3.0, alias="MAX_DAILY_LOSS_PERCENT", gt=0, le=100
     )
     max_open_positions: int = Field(default=1, alias="MAX_OPEN_POSITIONS", ge=1)
+    max_exposure_percent: float = Field(default=50.0, alias="MAX_EXPOSURE_PERCENT", gt=0, le=100)
     default_stop_loss_percent: float = Field(
         default=1.5, alias="DEFAULT_STOP_LOSS_PERCENT", gt=0, le=100
     )

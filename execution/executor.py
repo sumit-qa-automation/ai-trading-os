@@ -21,7 +21,7 @@ from typing import Optional, Tuple
 
 from execution.exchange_adapter import ExchangeAdapter, NonRetryableExchangeError, TransientExchangeError
 from execution.models import ExecutionResult, Order, OrderRequest, OrderStatus, OrderType
-from execution.order_builder import build_entry_order
+from execution.order_builder import build_entry_order, opposite_side
 from execution.order_manager import OrderManager
 from execution.order_validator import validate_order_request
 from execution.sl_tp_manager import SLTPManager
@@ -135,18 +135,47 @@ class Executor:
         if attach_protective_orders:
             try:
                 self.sl_tp_manager.attach_stop_loss(trade)
+            except (TransientExchangeError, NonRetryableExchangeError) as exc:
+                return self._emergency_close_after_unprotected_entry(order, trade, attempts, exc)
+            try:
                 self.sl_tp_manager.attach_take_profit(trade)
             except (TransientExchangeError, NonRetryableExchangeError) as exc:
-                # Entry already succeeded; surface the SL/TP failure without
-                # discarding the successful entry order.
+                # A stop-loss is already active, so the trade remains loss-protected.
                 return ExecutionResult(
                     success=True,
                     order=order,
-                    error=f"Entry succeeded but protective orders failed: {exc}",
+                    error=f"Entry and stop-loss succeeded but take-profit failed: {exc}",
                     attempts=attempts,
                 )
 
         return ExecutionResult(success=True, order=order, error=None, attempts=attempts)
+
+    def _emergency_close_after_unprotected_entry(
+        self, entry_order: Order, trade: ApprovedTrade, attempts: int, cause: Exception
+    ) -> ExecutionResult:
+        """Fail closed: submit a reduce-only market exit when no stop-loss exists."""
+        close_request = OrderRequest(
+            symbol=trade.symbol,
+            side=opposite_side(trade.side),
+            order_type=OrderType.MARKET,
+            quantity=entry_order.quantity,
+            reduce_only=True,
+            client_order_id=f"emergency-{trade.symbol.replace('/', '')}-{int(trade.timestamp.timestamp() * 1000)}",
+        )
+        try:
+            emergency_order, _ = self._submit_with_retry(validate_order_request(close_request))
+            self.order_manager.register_order(emergency_order)
+            return ExecutionResult(
+                success=True, order=entry_order,
+                error=f"Stop-loss creation failed ({cause}); emergency reduce-only exit submitted ({emergency_order.order_id})",
+                attempts=attempts,
+            )
+        except (TransientExchangeError, NonRetryableExchangeError) as emergency_exc:
+            return ExecutionResult(
+                success=True, order=entry_order,
+                error=f"CRITICAL: stop-loss creation failed ({cause}); emergency exit also failed ({emergency_exc})",
+                attempts=attempts,
+            )
 
     def cancel(self, order_id: str, symbol: str) -> bool:
         """Cancel a tracked order.

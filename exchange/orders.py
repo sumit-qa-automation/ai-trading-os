@@ -1,4 +1,4 @@
-"""Authenticated order operations for Delta Exchange."""
+﻿"""Authenticated order operations for Delta Exchange."""
 
 from __future__ import annotations
 
@@ -228,6 +228,7 @@ class OrderService:
         *,
         limit_price: Decimal | None = None,
         stop_price: Decimal | None = None,
+        stop_order_type: str | None = None,
         client_order_id: str | None = None,
         time_in_force: str | None = None,
         reduce_only: bool | None = None,
@@ -286,6 +287,11 @@ class OrderService:
                 f"stop_price is required for {order_type}."
             )
 
+        if stop_order_type is not None and stop_order_type not in {"stop_loss_order", "take_profit_order"}:
+            raise ValidationError("stop_order_type must be stop_loss_order or take_profit_order.")
+        if stop_order_type is not None and not requires_stop_price:
+            raise ValidationError("stop_order_type is only valid for stop orders.")
+
         if not requires_stop_price and stop_price is not None:
             raise ValidationError(
                 f"stop_price is not allowed for {order_type}."
@@ -307,6 +313,7 @@ class OrderService:
         optional_fields = {
             "limit_price": self._serialize_decimal(limit_price),
             "stop_price": self._serialize_decimal(stop_price),
+            "stop_order_type": stop_order_type,
             "client_order_id": client_order_id,
             "time_in_force": time_in_force,
             "reduce_only": reduce_only,
@@ -359,6 +366,7 @@ class OrderService:
         size: Decimal | None = None,
         limit_price: Decimal | None = None,
         stop_price: Decimal | None = None,
+        stop_order_type: str | None = None,
     ) -> Order:
         """Modify an existing order.
 
@@ -439,6 +447,7 @@ class OrderService:
         self,
         *,
         product_id: int | None = None,
+        state: str = "open",
     ) -> list[Order]:
         """Fetch currently open orders.
 
@@ -455,7 +464,10 @@ class OrderService:
         if product_id is not None and product_id <= 0:
             raise ValidationError("product_id must be greater than zero.")
 
-        params: dict[str, Any] = {"state": "open"}
+        if state not in {"open", "pending"}:
+            raise ValidationError("state must be 'open' or 'pending'.")
+
+        params: dict[str, Any] = {"state": state}
 
         if product_id is not None:
             params["product_id"] = product_id
